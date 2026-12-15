@@ -1,0 +1,86 @@
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Northbridge Partners Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@600&display=swap" rel=stylesheet>
+<style>
+:root{--ink:#0F2A3D;--brass:#A9792B;--bg:#F2F4F7;--line:#DDE2E8;--tx:#1B2733;--mut:#667585}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:14px/1.5 'IBM Plex Sans',system-ui,sans-serif;color:var(--tx);background:var(--bg)}
+#auth{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}
+.brand{background:var(--ink);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between}
+.brand h1{font:600 36px/1.25 'IBM Plex Serif',serif;max-width:13em;margin:0}.brand small{color:#9FB3C4}
+.panel{display:grid;place-items:center;background:#fff;padding:32px}#af{width:100%;max-width:360px}
+label{display:block;margin:0 0 14px;font-weight:500}
+input,select{display:block;width:100%;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:4px;font:inherit;background:#fff}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--brass);outline-offset:1px}
+button{font:inherit;font-weight:500;padding:9px 16px;border-radius:4px;border:1px solid var(--ink);cursor:pointer}
+.pri{background:var(--ink);color:#fff}.pri:hover{background:#17405c}.ghost{background:#fff;color:var(--ink);border-color:var(--line);padding:5px 10px}
+#af .pri{width:100%}.sw{text-align:center}a{color:var(--brass)}.err{color:#A12B2B;min-height:20px}.err.ok{color:#1E6B3A}
+#app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+aside{background:var(--ink);color:#fff;padding:24px 16px;display:flex;flex-direction:column;gap:24px}
+aside nav a{display:block;color:#C9D6E0;text-decoration:none;padding:8px 12px;border-radius:4px}
+aside nav a.on{background:#1B3F58;color:#fff;box-shadow:inset 3px 0 var(--brass)}.me{margin-top:auto;color:#9FB3C4}.me .ghost{margin-top:10px;width:100%}
+main{padding:32px 40px;overflow:auto}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:12px}h2{margin:0;font:600 22px 'IBM Plex Serif',serif}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px}
+.tiles div{background:#fff;border:1px solid var(--line);border-radius:6px;padding:14px;color:var(--mut)}.tiles b{display:block;font-size:26px;color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#F7F8FA;color:var(--mut);font-weight:500}
+.act{white-space:nowrap;text-align:right}.act button{margin-left:6px}small{color:var(--mut)}.note{color:var(--mut)}.pager{margin-top:14px}
+.tag{padding:2px 8px;border-radius:3px;font-size:12px;background:#E6EAF0}.active{background:#DDEFE3;color:#1E6B3A}.lead{background:#E3ECF7;color:#25507F}.onhold{background:#F6EBD3;color:#8A5A10}.closed{background:#EDE0E0;color:#8C3030}
+dialog{border:0;border-radius:8px;padding:28px;width:420px;max-width:92vw}dialog::backdrop{background:#0F2A3D99}dialog h3{margin:0 0 16px}.row{display:flex;gap:8px;justify-content:flex-end}
+@media(max-width:800px){#auth,#app{grid-template-columns:1fr}.brand{display:none}aside{flex-direction:row;flex-wrap:wrap;align-items:center}.me{margin:0}main{padding:20px}.tiles{grid-template-columns:1fr 1fr}table{display:block;overflow-x:auto}}
+</style></head><body>
+<section id=auth>
+ <div class=brand><b>Northbridge Partners</b><h1>One secure workspace for every client relationship.</h1><small>Authorized personnel only. Every sign-in is recorded.</small></div>
+ <div class=panel><form id=af>
+  <h2 id=at></h2><br>
+  <div id=rg hidden>
+   <label>Full name<input name=name></label>
+   <label>Role<select name=role id=role><option>researcher<option>ops<option>admin</select></label>
+   <label id=cd hidden>Admin invite code<input name=code type=password></label>
+  </div>
+  <label>Work email<input name=email type=email required></label>
+  <label>Password<input name=password type=password required minlength=8></label>
+  <p class=err id=ae></p><button class=pri id=ab></button>
+  <p class=sw><a href=# id=sl></a></p>
+ </form></div></section>
+<div id=app hidden><aside><b>Northbridge Partners</b><nav id=nv></nav><div class=me><div id=who></div><button class=ghost id=lo>Sign out</button></div></aside><main id=mn></main></div>
+<dialog id=dlg></dialog>
+<script>
+const $=s=>document.querySelector(s),e=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),fd=t=>new Date(t).toLocaleString();
+let T=localStorage.t,U,view,mode='login',pg=1,CL=[],US=[];
+const api=async(p,m='GET',b)=>{const r=await fetch('/api'+p,{method:m,headers:{'Content-Type':'application/json',Authorization:'Bearer '+T},body:b&&JSON.stringify(b)}),d=await r.json().catch(()=>({}));
+ if(r.status===401&&T&&p!=='/logout')out();if(!r.ok)throw d.error||'Request failed';return d};
+function out(){T=null;localStorage.removeItem('t');$('#app').hidden=true;$('#auth').hidden=false;setMode('login')}
+function setMode(m,msg=''){mode=m;const r=m=='register';$('#rg').hidden=!r;$('#af').name.required=r;$('#cd').hidden=true;$('#role').value='researcher';
+ $('#at').textContent=r?'Create your account':'Sign in';$('#ab').textContent=r?'Create account':'Sign in';
+ $('#sl').textContent=r?'Already registered? Sign in':'New here? Create an account';$('#ae').textContent=msg;$('#ae').className='err'+(msg?' ok':'')}
+$('#role').onchange=()=>$('#cd').hidden=$('#role').value!='admin';
+$('#sl').onclick=ev=>{ev.preventDefault();setMode(mode=='login'?'register':'login')};
+$('#af').onsubmit=async ev=>{ev.preventDefault();const b=Object.fromEntries(new FormData(ev.target));
+ try{if(mode=='register'){await api('/register','POST',b);setMode('login','Account created. Sign in to continue.')}
+ else{const d=await api('/login','POST',b);T=d.token;localStorage.t=T;U=d.user;start()}}catch(x){$('#ae').className='err';$('#ae').textContent=x}};
+const NAV={clients:['Clients',['admin','researcher','ops']],users:['User management',['admin']],audit:['Audit log',['admin']]};
+function start(){$('#auth').hidden=true;$('#app').hidden=false;$('#who').innerHTML=`<b>${e(U.name)}</b><br><small>${U.role}</small>`;
+ $('#nv').innerHTML=Object.entries(NAV).filter(([k,v])=>v[1].includes(U.role)).map(([k,v])=>`<a href=# data-v=${k}>${v[0]}</a>`).join('');go('clients')}
+$('#nv').onclick=ev=>{const v=ev.target.dataset.v;if(v){ev.preventDefault();pg=1;go(v)}};
+$('#lo').onclick=async()=>{await api('/logout','POST').catch(()=>{});out()};
+async function go(v){view=v;document.querySelectorAll('#nv a').forEach(a=>a.classList.toggle('on',a.dataset.v==v));
+ try{$('#mn').innerHTML=await V[v]()}catch(x){$('#mn').innerHTML=`<p class=err>${e(x)}</p>`}}
+function form(title,fields,v,save){const d=$('#dlg');
+ d.innerHTML=`<form><h3>${title}</h3>${fields.map(f=>`<label>${f[1]}${f[2]=='select'?`<select name=${f[0]}>${f[3].map(o=>`<option ${v[f[0]]==o?'selected':''}>${o}</option>`).join('')}</select>`:`<input name=${f[0]} type=${f[2]||'text'} value="${e(v[f[0]])}">`}</label>`).join('')}<p class=err></p><div class=row><button type=button class=ghost onclick="dlg.close()">Cancel</button><button class=pri>Save</button></div></form>`;
+ d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();try{await save(Object.fromEntries(new FormData(ev.target)));d.close();go(view)}catch(x){d.querySelector('.err').textContent=x}};d.showModal()}
+const V={
+async clients(){CL=await api('/clients');const w=U.role!='ops',c=s=>CL.filter(x=>x.status==s).length;
+ return `<header><h2>Clients</h2>${w?'<button class=pri onclick="cform()">Add client</button>':''}</header>
+ <div class=tiles>${['lead','active','on hold','closed'].map(s=>`<div><b>${c(s)}</b>${s}</div>`).join('')}</div>
+ ${w?'':'<p class=note>You have read-only access.</p>'}
+ <table><tr><th>Company<th>Contact<th>Status<th>Owner<th>Updated<th></tr>${CL.map(x=>`<tr><td><b>${e(x.company)}</b><br><small>${e(x.email)}</small><td>${e(x.contact)}<td><span class="tag ${x.status.replace(' ','')}">${x.status}</span><td>${e(x.owner)}<td>${fd(x.updated_at)}<td class=act>${w?`<button class=ghost onclick="cform(${x.id})">Edit</button>`:''}${U.role=='admin'?`<button class=ghost onclick="cdel(${x.id})">Delete</button>`:''}`).join('')||'<tr><td colspan=6>No clients yet.'}</table>`},
+async users(){US=await api('/users');
+ return `<header><h2>User management</h2><button class=pri onclick="uform()">Add user</button></header><table><tr><th>Name<th>Email<th>Role<th>Status<th></tr>${US.map(x=>`<tr><td>${e(x.name)}<td>${e(x.email)}<td>${x.role}<td><span class="tag ${x.is_active?'active':'closed'}">${x.is_active?'active':'inactive'}</span><td class=act><button class=ghost onclick="uform(${x.id})">Edit</button><button class=ghost onclick="utog(${x.id},${!x.is_active})">${x.is_active?'Delete':'Restore'}</button>`).join('')}</table>`},
+async audit(){const f=$('#af2')?.value||'',L=await api(`/audit?q=${encodeURIComponent(f)}&page=${pg}`);
+ return `<header><h2>Audit log</h2><input id=af2 style="max-width:260px" placeholder="Filter by email" value="${e(f)}" onchange="pg=1;go('audit')"></header><table><tr><th>Time<th>User ID<th>Email<th>Role<th>Action<th>Status<th>IP</tr>${L.map(x=>`<tr><td>${fd(x.ts)}<td>${x.user_id??'-'}<td>${e(x.email)}<td>${x.role||''}<td>${e(x.action)}<td><span class="tag ${x.status=='success'?'active':'closed'}">${x.status}</span><td>${e(x.ip)}`).join('')}</table><div class=pager><button class=ghost onclick="pg=Math.max(1,pg-1);go('audit')">Previous</button> Page ${pg} <button class=ghost onclick="pg++;go('audit')">Next</button></div>`}};
+const cform=id=>{const v=CL.find(x=>x.id==id)||{};form(id?'Edit client':'Add client',[['company','Company'],['contact','Contact person'],['email','Email','email'],['status','Status','select',['lead','active','on hold','closed']],['notes','Notes']],v,b=>api('/clients'+(id?'/'+id:''),id?'PUT':'POST',b))};
+const cdel=async id=>{if(confirm('Delete this client?')){await api('/clients/'+id,'DELETE');go('clients')}};
+const uform=id=>{const v=US.find(x=>x.id==id)||{};form(id?'Edit user':'Add user',[['name','Name'],...(id?[]:[['email','Email','email']]),['role','Role','select',['researcher','ops']],['password',id?'New password (optional)':'Password','password']],v,b=>{if(!b.password)delete b.password;return api('/users'+(id?'/'+id:''),id?'PUT':'POST',b)})};
+const utog=async(id,on)=>{await api('/users/'+id,on?'PUT':'DELETE',on?{is_active:true}:undefined);go('users')};
+T?api('/me').then(u=>{U=u;start()}).catch(out):setMode('login');
+</script></body></html>

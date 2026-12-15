@@ -10,3 +10,4 @@ create table if not exists clients(
 create table if not exists audit_logs(
  id serial primary key, user_id int, email text, role text, action text not null,
  status text default 'success', ip text, ua text, ts timestamptz default now());
+alter table clients add column if not exists created_at timestamptz default now();

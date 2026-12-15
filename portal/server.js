@@ -86,4 +86,11 @@ app.get('/api/audit',auth,A,wrap(async(req,res)=>{
  const s=req.query.q||'',p=Math.max(1,+req.query.page||1);
  res.json(await q("select * from audit_logs where coalesce(email,'') ilike $1 order by ts desc limit 25 offset $2",['%'+s+'%',(p-1)*25]))}));
 
+app.get('/api/researchers/activity',auth,A,wrap(async(req,res)=>{
+res.json(await q(`select u.id,u.name,u.email,u.is_active,u.created_at joined,
+  count(c.id) filter (where not c.is_deleted)::int total,
+  coalesce(json_agg(json_build_object('id',c.id,'company',c.company,'contact',c.contact,'email',c.email,'status',c.status,'notes',c.notes,'created_at',c.created_at) order by c.created_at desc) filter (where c.id is not null and not c.is_deleted),'[]'::json) clients
+  from users u left join clients c on c.created_by=u.id
+  where u.role='researcher' group by u.id order by total desc,u.name`))}));
+ 
 db.query(fs.readFileSync('schema.sql','utf8')).then(()=>app.listen(process.env.PORT||3000,()=>console.log('Running on http://localhost:'+(process.env.PORT||3000)))).catch(x=>{console.error(x);process.exit(1)});

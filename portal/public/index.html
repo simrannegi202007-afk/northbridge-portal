@@ -27,6 +27,14 @@ th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vert
 .tag{padding:2px 8px;border-radius:3px;font-size:12px;background:#E6EAF0}.active{background:#DDEFE3;color:#1E6B3A}.lead{background:#E3ECF7;color:#25507F}.onhold{background:#F6EBD3;color:#8A5A10}.closed{background:#EDE0E0;color:#8C3030}
 dialog{border:0;border-radius:8px;padding:28px;width:420px;max-width:92vw}dialog::backdrop{background:#0F2A3D99}dialog h3{margin:0 0 16px}.row{display:flex;gap:8px;justify-content:flex-end}
 @media(max-width:800px){#auth,#app{grid-template-columns:1fr}.brand{display:none}aside{flex-direction:row;flex-wrap:wrap;align-items:center}.me{margin:0}main{padding:20px}.tiles{grid-template-columns:1fr 1fr}table{display:block;overflow-x:auto}}
+.rc{background:#fff;border:1px solid var(--line);border-radius:6px;margin-bottom:12px;overflow:hidden}
+.rc summary{display:grid;grid-template-columns:44px 1fr 220px;gap:14px;align-items:center;padding:16px 18px;cursor:pointer;list-style:none}
+.rc summary::-webkit-details-marker{display:none}.rc summary:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+.rc[open] summary{border-bottom:1px solid var(--line);background:#F7F8FA}.rc table{border:0}
+.av{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:600}
+.cnt{text-align:right;color:var(--mut)}.cnt b{font:600 24px 'IBM Plex Serif',serif;color:var(--ink)}
+.bar{height:6px;background:#E6EAF0;border-radius:3px;margin-top:6px}.bar i{display:block;height:100%;background:var(--brass);border-radius:3px}
+@media(max-width:800px){.rc summary{grid-template-columns:44px 1fr}.cnt{grid-column:1/-1;text-align:left}}
 </style></head><body>
 <section id=auth>
  <div class=brand><b>Northbridge Partners</b><h1>One secure workspace for every client relationship.</h1><small>Authorized personnel only. Every sign-in is recorded.</small></div>
@@ -58,7 +66,7 @@ $('#sl').onclick=ev=>{ev.preventDefault();setMode(mode=='login'?'register':'logi
 $('#af').onsubmit=async ev=>{ev.preventDefault();const b=Object.fromEntries(new FormData(ev.target));
  try{if(mode=='register'){await api('/register','POST',b);setMode('login','Account created. Sign in to continue.')}
  else{const d=await api('/login','POST',b);T=d.token;localStorage.t=T;U=d.user;start()}}catch(x){$('#ae').className='err';$('#ae').textContent=x}};
-const NAV={clients:['Clients',['admin','researcher','ops']],users:['User management',['admin']],audit:['Audit log',['admin']]};
+const NAV={clients:['Clients',['admin','researcher','ops']],users:['User management',['admin']],team:['Researcher activity',['admin']],audit:['Audit log',['admin']]};
 function start(){$('#auth').hidden=true;$('#app').hidden=false;$('#who').innerHTML=`<b>${e(U.name)}</b><br><small>${U.role}</small>`;
  $('#nv').innerHTML=Object.entries(NAV).filter(([k,v])=>v[1].includes(U.role)).map(([k,v])=>`<a href=# data-v=${k}>${v[0]}</a>`).join('');go('clients')}
 $('#nv').onclick=ev=>{const v=ev.target.dataset.v;if(v){ev.preventDefault();pg=1;go(v)}};
@@ -69,17 +77,20 @@ function form(title,fields,v,save){const d=$('#dlg');
  d.innerHTML=`<form><h3>${title}</h3>${fields.map(f=>`<label>${f[1]}${f[2]=='select'?`<select name=${f[0]}>${f[3].map(o=>`<option ${v[f[0]]==o?'selected':''}>${o}</option>`).join('')}</select>`:`<input name=${f[0]} type=${f[2]||'text'} value="${e(v[f[0]])}">`}</label>`).join('')}<p class=err></p><div class=row><button type=button class=ghost onclick="dlg.close()">Cancel</button><button class=pri>Save</button></div></form>`;
  d.querySelector('form').onsubmit=async ev=>{ev.preventDefault();try{await save(Object.fromEntries(new FormData(ev.target)));d.close();go(view)}catch(x){d.querySelector('.err').textContent=x}};d.showModal()}
 const V={
-async clients(){CL=await api('/clients');const w=U.role!='ops',c=s=>CL.filter(x=>x.status==s).length;
- return `<header><h2>Clients</h2>${w?'<button class=pri onclick="cform()">Add client</button>':''}</header>
- <div class=tiles>${['lead','active','on hold','closed'].map(s=>`<div><b>${c(s)}</b>${s}</div>`).join('')}</div>
- ${w?'':'<p class=note>You have read-only access.</p>'}
- <table><tr><th>Company<th>Contact<th>Status<th>Owner<th>Updated<th></tr>${CL.map(x=>`<tr><td><b>${e(x.company)}</b><br><small>${e(x.email)}</small><td>${e(x.contact)}<td><span class="tag ${x.status.replace(' ','')}">${x.status}</span><td>${e(x.owner)}<td>${fd(x.updated_at)}<td class=act>${w?`<button class=ghost onclick="cform(${x.id})">Edit</button>`:''}${U.role=='admin'?`<button class=ghost onclick="cdel(${x.id})">Delete</button>`:''}`).join('')||'<tr><td colspan=6>No clients yet.'}</table>`},
-async users(){US=await api('/users');
- return `<header><h2>User management</h2><button class=pri onclick="uform()">Add user</button></header><table><tr><th>Name<th>Email<th>Role<th>Status<th></tr>${US.map(x=>`<tr><td>${e(x.name)}<td>${e(x.email)}<td>${x.role}<td><span class="tag ${x.is_active?'active':'closed'}">${x.is_active?'active':'inactive'}</span><td class=act><button class=ghost onclick="uform(${x.id})">Edit</button><button class=ghost onclick="utog(${x.id},${!x.is_active})">${x.is_active?'Delete':'Restore'}</button>`).join('')}</table>`},
-async audit(){const f=$('#af2')?.value||'',L=await api(`/audit?q=${encodeURIComponent(f)}&page=${pg}`);
- return `<header><h2>Audit log</h2><input id=af2 style="max-width:260px" placeholder="Filter by email" value="${e(f)}" onchange="pg=1;go('audit')"></header><table><tr><th>Time<th>User ID<th>Email<th>Role<th>Action<th>Status<th>IP</tr>${L.map(x=>`<tr><td>${fd(x.ts)}<td>${x.user_id??'-'}<td>${e(x.email)}<td>${x.role||''}<td>${e(x.action)}<td><span class="tag ${x.status=='success'?'active':'closed'}">${x.status}</span><td>${e(x.ip)}`).join('')}</table><div class=pager><button class=ghost onclick="pg=Math.max(1,pg-1);go('audit')">Previous</button> Page ${pg} <button class=ghost onclick="pg++;go('audit')">Next</button></div>`}};
-const cform=id=>{const v=CL.find(x=>x.id==id)||{};form(id?'Edit client':'Add client',[['company','Company'],['contact','Contact person'],['email','Email','email'],['status','Status','select',['lead','active','on hold','closed']],['notes','Notes']],v,b=>api('/clients'+(id?'/'+id:''),id?'PUT':'POST',b))};
-const cdel=async id=>{if(confirm('Delete this client?')){await api('/clients/'+id,'DELETE');go('clients')}};
+    async team(){const R=await api('/researchers/activity'),tot=R.reduce((a,r)=>a+r.total,0),max=Math.max(1,...R.map(r=>r.total)),top=R[0]&&R[0].total?R[0].name:'-';
+     return `<header><h2>Researcher activity</h2></header>
+     <div class=tiles style="grid-template-columns:repeat(3,1fr)"><div><b>${R.length}</b>Researchers</div><div><b>${tot}</b>Clients created</div><div><b style="font-size:20px;line-height:39px">${e(top)}</b>Top contributor</div></div>
+     ${R.map(r=>`<details class=rc><summary><span class=av>${e(r.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase())}</span><span><b>${e(r.name)}</b>${r.is_active?'':' <span class="tag closed">inactive</span>'}<br><small>${e(r.email)} · joined ${new Date(r.joined).toLocaleDateString()}</small></span><span class=cnt><b>${r.total}</b> clients created<div class=bar><i style="width:${r.total/max*100}%"></i></div></span></summary>
+     ${r.clients.length?`<table><tr><th>Client<th>Contact<th>Status<th>Created<th>Notes</tr>${r.clients.map(c=>`<tr><td><b>${e(c.company)}</b><br><small>${e(c.email)}</small><td>${e(c.contact)}<td><span class="tag ${c.status.replace(' ','')}">${c.status}</span><td>${fd(c.created_at)}<td>${e(c.notes)}`).join('')}</table>`:'<p class=note style="padding:14px 18px;margin:0">No clients yet.</p>'}</details>`).join('')||'<p class=note>No researchers yet.</p>'}`},
+    async clients(){CL=await api('/clients');const w=U.role!='ops',c=s=>CL.filter(x=>x.status==s).length;
+     return `<header><h2>Clients</h2>${w?'<button class=pri onclick="cform()">Add client</button>':''}</header>
+     <div class=tiles>${['lead','active','on hold','closed'].map(s=>`<div><b>${c(s)}</b>${s}</div>`).join('')}</div>
+     ${w?'':'<p class=note>You have read-only access.</p>'}
+     <table><tr><th>Company<th>Contact<th>Status<th>Owner<th>Updated<th></tr>${CL.map(x=>`<tr><td><b>${e(x.company)}</b><br><small>${e(x.email)}</small><td>${e(x.contact)}<td><span class="tag ${x.status.replace(' ','')}">${x.status}</span><td>${e(x.owner)}<td>${fd(x.updated_at)}<td class=act>${w?`<button class=ghost onclick="cform(${x.id})">Edit</button>`:''}${U.role=='admin'?`<button class=ghost onclick="cdel(${x.id})">Delete</button>`:''}`).join('')||'<tr><td colspan=6>No clients yet.'}</table>`},
+    async users(){US=await api('/users');
+     return `<header><h2>User management</h2><button class=pri onclick="uform()">Add user</button></header><table><tr><th>Name<th>Email<th>Role<th>Status<th></tr>${US.map(x=>`<tr><td>${e(x.name)}<td>${e(x.email)}<td>${x.role}<td><span class="tag ${x.is_active?'active':'closed'}">${x.is_active?'active':'inactive'}</span><td class=act><button class=ghost onclick="uform(${x.id})">Edit</button><button class=ghost onclick="utog(${x.id},${!x.is_active})">${x.is_active?'Delete':'Restore'}</button>`).join('')}</table>`},
+    async audit(){const f=$('#af2')?.value||'',L=await api(`/audit?q=${encodeURIComponent(f)}&page=${pg}`);
+     return `<header><h2>Audit log</h2><input id=af2 style="max-width:260px" placeholder="Filter by email" value="${e(f)}" onchange="pg=1;go('audit')"></header><table><tr><th>Time<th>User ID<th>Email<th>Role<th>Action<th>Status<th>IP</tr>${L.map(x=>`<tr><td>${fd(x.ts)}<td>${x.user_id??'-'}<td>${e(x.email)}<td>${x.role||''}<td>${e(x.action)}<td><span class="tag ${x.status=='success'?'active':'closed'}">${x.status}</span><td>${e(x.ip)}`).join('')}</table><div class=pager><button class=ghost onclick="pg=Math.max(1,pg-1);go('audit')">Previous</button> Page ${pg} <button class=ghost onclick="pg++;go('audit')">Next</button></div>`}};
 const uform=id=>{const v=US.find(x=>x.id==id)||{};form(id?'Edit user':'Add user',[['name','Name'],...(id?[]:[['email','Email','email']]),['role','Role','select',['researcher','ops']],['password',id?'New password (optional)':'Password','password']],v,b=>{if(!b.password)delete b.password;return api('/users'+(id?'/'+id:''),id?'PUT':'POST',b)})};
 const utog=async(id,on)=>{await api('/users/'+id,on?'PUT':'DELETE',on?{is_active:true}:undefined);go('users')};
 T?api('/me').then(u=>{U=u;start()}).catch(out):setMode('login');
